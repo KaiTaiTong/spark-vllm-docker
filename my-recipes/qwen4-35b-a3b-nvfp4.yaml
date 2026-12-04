@@ -1,0 +1,51 @@
+# Personal copy of recipes/qwen4-35b-nvfp4.yaml (upstream 0238e50, 2026-12-04),
+# serving the weights from /opt/llms/models instead of the HF cache.
+# Weights: local-inference-lab/Qwen4-35B-A3B-NVFP4 @ 2dcbb0bfb2aa3144d979d588ed01c97732aa5bee
+#   (its remote-code .py files are byte-identical to Qwen/Qwen4-35B-A3B's)
+# Context pinned to 256K (upstream uses "auto"; model supports 1M natively).
+# Needs a vllm-node image built from 2026-12-04 or newer wheels: older images
+# lack Qwen4MoeForConditionalGeneration and mods/qwen4 will not apply.
+
+recipe_version: "1"
+name: Qwen4-35B-A3B NVFP4 (personal)
+description: vLLM serving local local-inference-lab/Qwen4-35B-A3B-NVFP4 (vision, MTP speculative decoding, Qwen4 reasoning + tool parsers, 256K context)
+
+container: vllm-node
+
+solo_only: true
+
+mods:
+  - mods/qwen4
+
+defaults:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 1
+  max_model_len: 262144
+  max_num_seqs: 4
+  max_num_batched_tokens: 4096
+  num_speculative_tokens: 3
+  gpu_memory_utilization: 0.8
+
+env:
+  VLLM_USE_RUST_FRONTEND: "0"
+
+command: |
+  vllm serve /opt/llms/models/Qwen4-35B-A3B-NVFP4 \
+    --served-model-name qwen4-35b-a3b \
+    --host {host} \
+    --port {port} \
+    --tensor-parallel-size {tensor_parallel} \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --max-model-len {max_model_len} \
+    --max-num-seqs {max_num_seqs} \
+    --max-num-batched-tokens {max_num_batched_tokens} \
+    --load-format instanttensor \
+    --kv-cache-dtype fp8 \
+    --trust-remote-code \
+    --tokenizer-mode qwen4 \
+    --reasoning-parser qwen4 \
+    --tool-call-parser qwen4 \
+    --enable-auto-tool-choice \
+    --compilation-config '{{"cudagraph_mode":"FULL_AND_PIECEWISE"}}' \
+    --speculative-config '{{"method":"mtp","num_speculative_tokens":{num_speculative_tokens}}}'
