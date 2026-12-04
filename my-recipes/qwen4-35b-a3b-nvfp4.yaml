@@ -3,8 +3,12 @@
 # Weights: local-inference-lab/Qwen4-35B-A3B-NVFP4 @ 2dcbb0bfb2aa3144d979d588ed01c97732aa5bee
 #   (its remote-code .py files are byte-identical to Qwen/Qwen4-35B-A3B's)
 # Context pinned to 256K (upstream uses "auto"; model supports 1M natively).
-# Needs a vllm-node image built from 2026-12-04 or newer wheels: older images
-# lack Qwen4MoeForConditionalGeneration and mods/qwen4 will not apply.
+# Needs vllm-node = eugr/spark-vllm:nightly-20261202 (vLLM df2accab4): mods/qwen4
+# does not apply to older or newer builds yet, so don't --force-build until upstream
+# updates the mod.
+# Tuned 2026-12-04: MTP 1 + Engram tables on GPU = ~51 tok/s vs ~37 with upstream's
+# MTP 3 (each draft token re-reads the ~1 GB bf16 248K-vocab lm_head; drafts 2-3 were
+# accepted only 25% / 7% of the time). Same total RAM use either way on unified memory.
 
 recipe_version: "1"
 name: Qwen4-35B-A3B NVFP4 (personal)
@@ -24,7 +28,7 @@ defaults:
   max_model_len: 262144
   max_num_seqs: 4
   max_num_batched_tokens: 4096
-  num_speculative_tokens: 3
+  num_speculative_tokens: 1
   gpu_memory_utilization: 0.8
 
 env:
@@ -42,6 +46,7 @@ command: |
     --max-num-batched-tokens {max_num_batched_tokens} \
     --load-format instanttensor \
     --kv-cache-dtype fp8 \
+    --engram-config '{{"cpu_offload":false}}' \
     --trust-remote-code \
     --tokenizer-mode qwen4 \
     --reasoning-parser qwen4 \
