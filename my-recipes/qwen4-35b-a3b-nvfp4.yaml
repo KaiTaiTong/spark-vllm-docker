@@ -9,6 +9,8 @@
 # Tuned 2026-12-04: MTP 1 + Engram tables on GPU = ~51 tok/s vs ~37 with upstream's
 # MTP 3 (each draft token re-reads the ~1 GB bf16 248K-vocab lm_head; drafts 2-3 were
 # accepted only 25% / 7% of the time). Same total RAM use either way on unified memory.
+# gpu_memory_utilization 0.55 (not 0.8): same speed, ~31 GiB more free system RAM; KV pool
+# still holds 1.5M tokens (5.75 full 256K requests). 0.8 only grew an unused KV pool.
 
 recipe_version: "1"
 name: Qwen4-35B-A3B NVFP4 (personal)
@@ -29,7 +31,7 @@ defaults:
   max_num_seqs: 4
   max_num_batched_tokens: 4096
   num_speculative_tokens: 1
-  gpu_memory_utilization: 0.8
+  gpu_memory_utilization: 0.55
 
 env:
   VLLM_USE_RUST_FRONTEND: "0"
