@@ -60,6 +60,10 @@ The vLLM order is:
     NVIDIA Mistral Large 4's local routed layers with EPLB. It skips the
     dense prefix and pipeline placeholders and refreshes expert maps when
     the physical expert count changes.
+20. [#73631](https://github.com/vllm-project/vllm/pull/73631) adds UVA weight
+    offload for Inkling 2 Small on SM100-family GPUs, including DGX Station
+    GB300. Use `--cpu-offload-params experts` with a positive `--cpu-offload-gb`
+    budget. Leave the budget at zero on DGX Spark (SM121).
 
 Disk-offloaded PLE tables from
 [#59958](https://github.com/vllm-project/vllm/pull/59958) are supplied by upstream
@@ -113,8 +117,18 @@ and performance figures do not establish a serving configuration for Spark.
 
 ## Integration and refresh
 
-The regular series applies to vLLM `d743315c93bb45410426d4e819dbd9f076092cf9`
-and FlashInfer `b1b45062553747256233867f49f238fc6d19b60f`. Patch 21 carries
+The series through patch 28 applies to vLLM
+`1962218ab44de15dace87130f2fe6274eec0ed51` and
+`db7c12f0675337de3af720093f2a18c5e1759f35`. Patch 22 inserts Dory2 before
+Dory in both registries so the upstream Eka entry is preserved. Patch 28
+includes the Inkling 2 model change, guide and SM100 regression test from
+PR head `3951a3fa3737139696377661caca2376e1c87a8f`.
+
+The regular series applies to vLLM `db7c12f0675337de3af720093f2a18c5e1759f35`
+and FlashInfer `7bfe2eb0c69a13f344ca6093da7d30a0cf3d8c74`. Patches 07 and 21
+request weight-only NVFP4 with `activation_quant_key=None` for the dynamic
+selection test and the sparse draft head. Patch 22 adds Dory2 to the updated
+supported-model table. Patch 21 carries
 the current #60226 head, `28c245c0f874c31e11b437503e94174446b1b361`,
 on top of the combined sparse-head implementation in patch 03.
 Qwen4Exp PR #72364 merged at PR head `ae6dbc014e2bdac04bd28e776efe294117323c22`.
